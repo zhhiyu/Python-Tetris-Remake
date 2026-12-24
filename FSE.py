@@ -156,7 +156,7 @@ def reset():
         randomtet.append(randint(0,len(tet)-1))
     rot = 0
     heldcount = 0
-    held = 0
+    held = -1 #-1 means there is no held block yet
     score = 0
     level = 1
     speed = 10
@@ -211,8 +211,8 @@ while running:
 
         #hold,current,score,next
 
-        if held != 0:
-            drawside(40, 160,held,0)
+        if held != -1:
+            drawside(40, 160,tet[held],0)
             
         drawside(745,195,tet[randomtet[0]],0)
 
@@ -247,21 +247,20 @@ while running:
         if holding: #HOLDING
             if keys[K_c] and heldcount == 0:
                 heldcount = 1 #only can hold once per drop
-                if held == 0: #first time when game loads, there is no held block
+                if held == -1: #first time when game loads, there is no held block
                     x = 5
                     y = 5
                     rot = 0
-                    held = tet[randomtet[0]]
+                    held = randomtet[0]
                     del randomtet[0]
                     randomtet.append(randint(0,len(tet)-1))
                 else:
                     x = 5
                     y = 5
                     rot = 0
-                    prev = tet[randomtet[0]]
-                    tet[randomtet[0]] = held
+                    prev = randomtet[0] #swaps the held block with the current one
+                    randomtet[0] = held
                     held = prev
-                    randomtet.append(randint(0,len(tet)-1))
         
         frame += 1
         if frame % speed == 0:  #smaller number faster it goes
@@ -275,7 +274,8 @@ while running:
                     linesCleared += clear
                     if linesCleared >= level *10:
                         level +=1
-                        speed -= 1
+                        if speed > 1: #1 is the fastest it can go
+                            speed -= 1
                 
                 del randomtet[0]
                 x = 5
@@ -309,12 +309,16 @@ while running:
         pause = image.load("FSE images/PAUSE.png")
         screen.blit(pause,(0,0))
         buttons = [Rect(287,y*130+593,426,93) for y in range(2)]
+        resume = Rect(374,275,272,256) #the word "Resume" and the round button under it
         for i in range(len(buttons)):
             draw.rect(screen,(255,255,0),buttons[i],-1)
             if mb[0]==1 and buttons[0].collidepoint(mx,my):
                     page = "menu"
             if mb[0]==1 and buttons[1].collidepoint(mx,my):
+                page = "game"
                 reset()
+        if mb[0]==1 and resume.collidepoint(mx,my):
+            page = "game" #goes back without resetting
         
     elif page == "gameover":
         gameover = image.load("FSE images/GAME OVER.png")
@@ -322,10 +326,10 @@ while running:
         txtPic=text.render(f"{score}", True, BROWN)
         screen.blit(txtPic,(460,375))
         for i in range(4):
-            if score > hs[i]:
+            if score > hs[i] and score not in hs: #only adds the score once
                 hs[i+1:] = hs[i:-1]
                 hs[i] = score
-            break
+                break
 
         buttons = [Rect(287,y*130+593,426,93) for y in range(2)]
         for i in range(len(buttons)):
